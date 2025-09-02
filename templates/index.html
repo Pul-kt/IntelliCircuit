@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <!-- Hero Section -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 mb-3">
+                <i data-feather="cpu" class="me-3"></i>
+                IntelliCircuit
+            </h1>
+            <p class="lead text-muted">
+                Upload electrical circuit images and get AI-powered analysis of components, parameters, and performance metrics
+            </p>
+        </div>
+
+        <!-- Upload Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i data-feather="upload" class="me-2"></i>
+                    Upload Circuit Image
+                </h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('upload_file') }}" method="post" enctype="multipart/form-data" id="uploadForm">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Select circuit image</label>
+                        <input type="file" class="form-control" id="file" name="file" accept="image/*" required>
+                        <div class="form-text">
+                            Supported formats: PNG, JPG, JPEG, GIF, BMP, TIFF (max 16MB)
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="uploadBtn">
+                            <i data-feather="zap" class="me-2"></i>
+                            Analyze Circuit
+                        </button>
+                    </div>
+                </form>
+                
+                <!-- Progress Bar -->
+                <div class="progress mt-3" id="uploadProgress" style="display: none;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card h-100 text-center">
+                    <div class="card-body">
+                        <i data-feather="eye" class="mb-3 text-primary" style="width: 48px; height: 48px;"></i>
+                        <h6 class="card-title">OCR Recognition</h6>
+                        <p class="card-text small text-muted">
+                            Advanced text recognition to extract component values from circuit diagrams
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 text-center">
+                    <div class="card-body">
+                        <i data-feather="cpu" class="mb-3 text-success" style="width: 48px; height: 48px;"></i>
+                        <h6 class="card-title">AI Analysis</h6>
+                        <p class="card-text small text-muted">
+                            Machine learning model predicts circuit parameters and performance metrics
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 text-center">
+                    <div class="card-body">
+                        <i data-feather="trending-up" class="mb-3 text-info" style="width: 48px; height: 48px;"></i>
+                        <h6 class="card-title">Self-Learning</h6>
+                        <p class="card-text small text-muted">
+                            Continuous improvement through user feedback and correction training
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Analyses -->
+        {% if recent_analyses %}
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i data-feather="clock" class="me-2"></i>
+                    Recent Analyses
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    {% for analysis in recent_analyses %}
+                    <a href="{{ url_for('results', analysis_id=analysis.id) }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ analysis.filename }}</h6>
+                            <small>{{ analysis.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                        </div>
+                        <p class="mb-1 text-muted small">
+                            Components: {{ analysis.detected_components.get('total_components', 0) if analysis.detected_components else 0 }}
+                            {% if analysis.confidence_score %}
+                            | Confidence: {{ "%.1f" | format(analysis.confidence_score * 100) }}%
+                            {% endif %}
+                        </p>
+                        {% if analysis.is_corrected %}
+                        <small class="text-success">
+                            <i data-feather="check-circle" style="width: 14px; height: 14px;"></i>
+                            Corrected
+                        </small>
+                        {% endif %}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

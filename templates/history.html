@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis History - IntelliCircuit{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-10 mx-auto">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>
+                    <i data-feather="clock" class="me-2"></i>
+                    Analysis History
+                </h2>
+                <p class="text-muted mb-0">View all your previous circuit analyses</p>
+            </div>
+            <div>
+                <a href="{{ url_for('index') }}" class="btn btn-primary">
+                    <i data-feather="plus" class="me-1"></i>
+                    New Analysis
+                </a>
+            </div>
+        </div>
+
+        {% if analyses %}
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-primary">{{ analyses|length }}</h5>
+                        <p class="card-text small text-muted">Total Analyses</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title text-success">{{ analyses|selectattr('is_corrected')|list|length }}</h5>
+                        <p class="card-text small text-muted">Corrected</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        {% set avg_confidence = (analyses|selectattr('confidence_score')|map(attribute='confidence_score')|list|sum / analyses|selectattr('confidence_score')|list|length * 100) if analyses|selectattr('confidence_score')|list|length > 0 else 0 %}
+                        <h5 class="card-title text-info">{{ "%.1f" | format(avg_confidence) }}%</h5>
+                        <p class="card-text small text-muted">Avg Confidence</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center">
+                    <div class="card-body">
+                        {% set total_components = analyses|sum(attribute='detected_components.total_components') if analyses[0].detected_components else 0 %}
+                        <h5 class="card-title text-warning">{{ total_components }}</h5>
+                        <p class="card-text small text-muted">Total Components</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis List -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i data-feather="list" class="me-2"></i>
+                    All Analyses
+                </h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Image</th>
+                                <th>Date</th>
+                                <th>Components</th>
+                                <th>Confidence</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for analysis in analyses %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <i data-feather="image" class="me-2 text-muted"></i>
+                                        <div>
+                                            <div class="fw-medium">{{ analysis.filename }}</div>
+                                            <small class="text-muted">{{ analysis.created_at.strftime('%H:%M:%S') }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="text-muted">{{ analysis.created_at.strftime('%Y-%m-%d') }}</span>
+                                </td>
+                                <td>
+                                    {% if analysis.detected_components %}
+                                    <div class="d-flex gap-1">
+                                        {% if analysis.detected_components.resistors %}
+                                        <span class="badge bg-primary" title="Resistors">
+                                            R: {{ analysis.detected_components.resistors|length }}
+                                        </span>
+                                        {% endif %}
+                                        {% if analysis.detected_components.capacitors %}
+                                        <span class="badge bg-success" title="Capacitors">
+                                            C: {{ analysis.detected_components.capacitors|length }}
+                                        </span>
+                                        {% endif %}
+                                        {% if analysis.detected_components.inductors %}
+                                        <span class="badge bg-warning" title="Inductors">
+                                            L: {{ analysis.detected_components.inductors|length }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                    <small class="text-muted">
+                                        Total: {{ analysis.detected_components.total_components or 0 }}
+                                    </small>
+                                    {% else %}
+                                    <span class="text-muted">No data</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if analysis.confidence_score %}
+                                    {% set confidence_percent = (analysis.confidence_score * 100) | round(1) %}
+                                    <div class="d-flex align-items-center">
+                                        <div class="progress me-2" style="width: 60px; height: 8px;">
+                                            <div class="progress-bar 
+                                                {% if confidence_percent >= 80 %}bg-success
+                                                {% elif confidence_percent >= 60 %}bg-warning
+                                                {% else %}bg-danger{% endif %}" 
+                                                style="width: {{ confidence_percent }}%">
+                                            </div>
+                                        </div>
+                                        <small>{{ confidence_percent }}%</small>
+                                    </div>
+                                    {% else %}
+                                    <span class="text-muted">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if analysis.is_corrected %}
+                                    <span class="badge bg-success">
+                                        <i data-feather="check-circle" style="width: 12px; height: 12px;"></i>
+                                        Corrected
+                                    </span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i data-feather="clock" style="width: 12px; height: 12px;"></i>
+                                        Pending
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{{ url_for('results', analysis_id=analysis.id) }}" 
+                                           class="btn btn-outline-primary" 
+                                           title="View Results">
+                                            <i data-feather="eye" style="width: 14px; height: 14px;"></i>
+                                        </a>
+                                        {% if not analysis.is_corrected %}
+                                        <a href="{{ url_for('correction_form', analysis_id=analysis.id) }}" 
+                                           class="btn btn-outline-warning" 
+                                           title="Provide Corrections">
+                                            <i data-feather="edit-3" style="width: 14px; height: 14px;"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis Trends (if there are multiple analyses) -->
+        {% if analyses|length > 1 %}
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i data-feather="trending-up" class="me-2"></i>
+                    Analysis Trends
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Most Common Components</h6>
+                        {% set resistor_count = analyses|sum(attribute='detected_components.resistors')|length if analyses[0].detected_components else 0 %}
+                        {% set capacitor_count = analyses|sum(attribute='detected_components.capacitors')|length if analyses[0].detected_components else 0 %}
+                        {% set inductor_count = analyses|sum(attribute='detected_components.inductors')|length if analyses[0].detected_components else 0 %}
+                        
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Resistors</span>
+                                <span class="fw-bold">{{ resistor_count }}</span>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-primary" style="width: {{ (resistor_count / (resistor_count + capacitor_count + inductor_count) * 100) if (resistor_count + capacitor_count + inductor_count) > 0 else 0 }}%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Capacitors</span>
+                                <span class="fw-bold">{{ capacitor_count }}</span>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-success" style="width: {{ (capacitor_count / (resistor_count + capacitor_count + inductor_count) * 100) if (resistor_count + capacitor_count + inductor_count) > 0 else 0 }}%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>Inductors</span>
+                                <span class="fw-bold">{{ inductor_count }}</span>
+                            </div>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-warning" style="width: {{ (inductor_count / (resistor_count + capacitor_count + inductor_count) * 100) if (resistor_count + capacitor_count + inductor_count) > 0 else 0 }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Model Learning Progress</h6>
+                        <div class="text-center">
+                            <div class="mb-2">
+                                <span class="h4 text-success">{{ ((analyses|selectattr('is_corrected')|list|length / analyses|length) * 100) | round(1) }}%</span>
+                            </div>
+                            <p class="text-muted small mb-0">Training Data Coverage</p>
+                            <div class="progress mt-2" style="height: 8px;">
+                                <div class="progress-bar bg-success" 
+                                     style="width: {{ (analyses|selectattr('is_corrected')|list|length / analyses|length) * 100 }}%">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <!-- Empty State -->
+        <div class="text-center py-5">
+            <div class="mb-4">
+                <i data-feather="image" style="width: 64px; height: 64px;" class="text-muted"></i>
+            </div>
+            <h4 class="text-muted">No Analyses Yet</h4>
+            <p class="text-muted mb-4">
+                Upload your first circuit image to start analyzing electrical components with AI
+            </p>
+            <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg">
+                <i data-feather="upload" class="me-2"></i>
+                Upload Circuit Image
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

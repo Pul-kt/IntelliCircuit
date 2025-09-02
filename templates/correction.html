@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+
+{% block title %}Provide Corrections - IntelliCircuit{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-4">
+            <h2>
+                <i data-feather="edit-3" class="me-2"></i>
+                Provide Corrections
+            </h2>
+            <p class="text-muted">
+                Help improve the AI model by providing correct values for {{ analysis.filename }}
+            </p>
+        </div>
+
+        <!-- Current Predictions -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i data-feather="eye" class="me-2"></i>
+                    Current AI Predictions
+                </h6>
+            </div>
+            <div class="card-body">
+                {% if analysis.ml_prediction %}
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <td>Resistance</td>
+                                    <td><code>{{ "%.2f" | format(analysis.ml_prediction.resistance) }} Ω</code></td>
+                                </tr>
+                                <tr>
+                                    <td>Capacitance</td>
+                                    <td><code>{{ "%.2e" | format(analysis.ml_prediction.capacitance) }} F</code></td>
+                                </tr>
+                                <tr>
+                                    <td>Inductance</td>
+                                    <td><code>{{ "%.2e" | format(analysis.ml_prediction.inductance) }} H</code></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-sm">
+                            <tbody>
+                                <tr>
+                                    <td>Gain</td>
+                                    <td><code>{{ "%.4f" | format(analysis.ml_prediction.gain) }}</code></td>
+                                </tr>
+                                <tr>
+                                    <td>Bandwidth</td>
+                                    <td><code>{{ "%.2f" | format(analysis.ml_prediction.bandwidth) }} Hz</code></td>
+                                </tr>
+                                <tr>
+                                    <td>Frequency Response</td>
+                                    <td><code>{{ "%.2f" | format(analysis.ml_prediction.frequency_response) }} Hz</code></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-muted">No AI predictions available.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Correction Form -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i data-feather="check-circle" class="me-2"></i>
+                    Enter Correct Values
+                </h6>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('submit_correction', analysis_id=analysis.id) }}" method="post">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-primary mb-3">Component Values</h6>
+                            
+                            <div class="mb-3">
+                                <label for="resistance" class="form-label">
+                                    <i data-feather="minus" class="me-1"></i>
+                                    Resistance (Ω)
+                                </label>
+                                <input type="number" 
+                                       class="form-control" 
+                                       id="resistance" 
+                                       name="resistance" 
+                                       step="0.01"
+                                       min="0"
+                                       placeholder="Enter resistance value"
+                                       value="{{ analysis.ml_prediction.resistance if analysis.ml_prediction else '' }}">
+                                <div class="form-text">Total circuit resistance in ohms</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="capacitance" class="form-label">
+                                    <i data-feather="battery" class="me-1"></i>
+                                    Capacitance (F)
+                                </label>
+                                <input type="number" 
+                                       class="form-control" 
+                                       id="capacitance" 
+                                       name="capacitance" 
+                                       step="0.000000001"
+                                       min="0"
+                                       placeholder="Enter capacitance value"
+                                       value="{{ analysis.ml_prediction.capacitance if analysis.ml_prediction else '' }}">
+                                <div class="form-text">Total circuit capacitance in farads (use scientific notation for small values)</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="inductance" class="form-label">
+                                    <i data-feather="radio" class="me-1"></i>
+                                    Inductance (H)
+                                </label>
+                                <input type="number" 
+                                       class="form-control" 
+                                       id="inductance" 
+                                       name="inductance" 
+                                       step="0.000000001"
+                                       min="0"
+                                       placeholder="Enter inductance value"
+                                       value="{{ analysis.ml_prediction.inductance if analysis.ml_prediction else '' }}">
+                                <div class="form-text">Total circuit inductance in henries</div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h6 class="text-success mb-3">Performance Metrics</h6>
+                            
+                            <div class="mb-3">
+                                <label for="gain" class="form-label">
+                                    <i data-feather="trending-up" class="me-1"></i>
+                                    Gain
+                                </label>
+                                <input type="number" 
+                                       class="form-control" 
+                                       id="gain" 
+                                       name="gain" 
+                                       step="0.0001"
+                                       placeholder="Enter gain value"
+                                       value="{{ analysis.ml_prediction.gain if analysis.ml_prediction else '' }}">
+                                <div class="form-text">Circuit gain (voltage or current ratio)</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="bandwidth" class="form-label">
+                                    <i data-feather="bar-chart-2" class="me-1"></i>
+                                    Bandwidth (Hz)
+                                </label>
+                                <input type="number" 
+                                       class="form-control" 
+                                       id="bandwidth" 
+                                       name="bandwidth" 
+                                       step="0.01"
+                                       min="0"
+                                       placeholder="Enter bandwidth value"
+                                       value="{{ analysis.ml_prediction.bandwidth if analysis.ml_prediction else '' }}">
+                                <div class="form-text">Circuit bandwidth in hertz</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="frequency_response" class="form-label">
+                                    <i data-feather="activity" class="me-1"></i>
+                                    Frequency Response (Hz)
+                                </label>
+                                <input type="number" 
+                                       class="form-control" 
+                                       id="frequency_response" 
+                                       name="frequency_response" 
+                                       step="0.01"
+                                       min="0"
+                                       placeholder="Enter frequency response value"
+                                       value="{{ analysis.ml_prediction.frequency_response if analysis.ml_prediction else '' }}">
+                                <div class="form-text">Characteristic frequency for circuit response</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Instructions -->
+                    <div class="alert alert-info">
+                        <i data-feather="info" class="me-2"></i>
+                        <strong>Instructions:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Only fill in the values you're confident about - leave others blank</li>
+                            <li>Use proper units: Resistance in Ω, Capacitance in F, Inductance in H</li>
+                            <li>For very small values, you can use decimal notation (e.g., 0.000001)</li>
+                            <li>These corrections will be used to train the AI model for better accuracy</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Submit Buttons -->
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a href="{{ url_for('results', analysis_id=analysis.id) }}" class="btn btn-secondary">
+                            <i data-feather="arrow-left" class="me-1"></i>
+                            Back to Results
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i data-feather="check" class="me-1"></i>
+                            Submit Corrections
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Help Section -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i data-feather="help-circle" class="me-2"></i>
+                    How Your Feedback Helps
+                </h6>
+            </div>
+            <div class="card-body">
+                <p class="mb-2">
+                    When you provide corrections, IntelliCircuit uses this data to:
+                </p>
+                <ul class="mb-0">
+                    <li>Retrain the machine learning model with correct values</li>
+                    <li>Improve prediction accuracy for similar circuits</li>
+                    <li>Learn from mistakes and reduce errors over time</li>
+                    <li>Adapt to new circuit types and component configurations</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
